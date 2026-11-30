@@ -1,0 +1,50 @@
+#include <iostream>
+
+#include "Location.hpp"
+#include "Rider.hpp"
+
+int main() {
+    Rider rider("Aarav", 500.0);
+    int choice = 0;
+
+    while (true) {
+        std::cout << "\n=== Ride-Sharing Dispatch Engine ===\n"
+                  << "1. Check Wallet\n"
+                  << "2. Add Funds\n"
+                  << "3. Estimate Trip Distance\n"
+                  << "4. Exit\n"
+                  << "Choose: ";
+
+        if (!(std::cin >> choice) || choice == 4) {
+            break;
+        }
+
+        if (choice == 1) {
+            std::cout << rider.getName() << " Balance: " << rider.getWalletBalance() << '\n';
+        } else if (choice == 2) {
+            double amount = 0.0;
+            std::cout << "Amount to add: ";
+            // std::cin >> amount -> it can fail if user enters a string or special character
+            // if it fails then if condition will be false and it will skip the code inside if block
+            if (std::cin >> amount) {
+                rider.addFunds(amount);
+                std::cout << "Updated Balance: " << rider.getWalletBalance() << '\n';
+            }
+        } else if (choice == 3) {
+            double x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 0.0;
+            std::cout << "Pickup (x y): ";
+            std::cin >> x1 >> y1;
+            std::cout << "Dropoff (x y): ";
+            if (std::cin >> x2 >> y2) {
+                Location pickup(x1, y1);
+                Location dropoff(x2, y2);
+                std::cout << "Distance: " << pickup.distanceTo(dropoff) << " km\n";
+            }
+        } else {
+            std::cout << "Invalid option.\n";
+        }
+    }
+
+    std::cout << "Goodbye!\n";
+    return 0;
+}

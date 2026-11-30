@@ -1,0 +1,108 @@
+# OOP in C++ — Project Notes (Ride-Sharing Dispatch Engine)
+
+This file tracks every concept we learn step by step as we build the project described in [DESIGN.md](./DESIGN.md).
+
+---
+
+## Step 0: Minimal Entry Point (`main.cpp`)
+
+### What we built
+A clean `main.cpp` containing **only** `main()`—an interactive CLI shell with no business logic or classes yet.
+
+### Why we wrote it this way
+1. **Explicit `std::` (no `using namespace std;`)**: Industry standard C++ avoids polluting the global namespace so names never collide as we add classes across files.
+2. **Thin `main()`**: `main()` should only start the app and route user input—all real domain rules (`Rider`, `Driver`, `Vehicle`, `Trip`) will live in dedicated classes.
+3. **Stream-safe input (`if (!(std::cin >> choice) || choice == 1)`)**: Guards against non-numeric input so the `while (true)` loop exits cleanly instead of spinning forever.
+4. **`'\n'` over `std::endl`**: Prints a newline without forcing an unnecessary output buffer flush every time.
+
+---
+
+## Step 1: Classes, Objects, and Encapsulation (`Rider`)
+
+### What problem did we solve?
+A rider has a `name` and a `walletBalance`. If these were raw variables in `main()`, any bug could set a negative balance or deduct money the rider doesn't have.
+
+### Core Concepts
+- **Class (`class Rider`)**: Blueprint bundling the rider's data (`name_`, `walletBalance_`) with the only valid ways to change it (`addFunds`, `payFare`).
+- **Object (`Rider rider(...)`)**: A concrete rider instance in memory created from the `Rider` blueprint.
+- **Encapsulation (`private` vs `public`)**: Hiding data under `private:` so external code cannot corrupt it, while exposing a safe `public:` interface.
+- **Invariant**: A rule that must *always* remain true—here, `walletBalance_ >= 0.0` at creation and after every operation.
+
+### Why We Wrote It This Way
+1. **Trailing underscore (`name_`, `walletBalance_`)**: Industry C++ convention to distinguish private member fields from function parameters (`name`, `amount`, `fare`).
+2. **Member initializer list (`: name_(name), walletBalance_(...)`)**: Constructs members directly with their initial values instead of creating empty defaults first and overwriting them later.
+3. **Validation inside methods (`addFunds`, `payFare`)**: Negative inputs are ignored, and `payFare` returns `bool` (`false` if insufficient funds) rather than letting the balance go negative.
+4. **Pass by `const&` (`const std::string& name`)**: Reads the caller's string without copying it.
+5. **`const` getters (`getName() const`, `getWalletBalance() const`)**: Compiler-checked promise that these methods only inspect state and never modify the `Rider`. (See the separate deep dive in [CONST_NOTES.md](./CONST_NOTES.md).)
+
+---
+
+## Step 2: Value Objects & Object Interaction (`Location`)
+
+### What problem did we solve?
+To match a rider with the nearest driver and calculate trip fares, our app needs 2D map coordinates and a clean way to compute distance—without scattering `x1, y1, x2, y2` math across `main()`.
+
+### Core Concepts
+- **Value Object (`Location`)**: A small class representing a value (like coordinates, money, or a date) rather than an identity like a `Rider`.
+- **Object-to-Object Interaction (`pickup.distanceTo(dropoff)`)**: One `Location` object computes its Euclidean distance to another `Location` object.
+- **Class-level access (`private`)**: Inside `Location::distanceTo`, `this` object can read `other.x_` and `other.y_` because `private` restricts access *outside the `Location` class*, not between two `Location` instances.
+
+### Why We Wrote It This Way
+1. **Default constructor arguments (`Location(double x = 0.0, double y = 0.0)`)**: Lets us create `Location()` at `(0, 0)` OR `Location(3.0, 4.0)` using a single constructor.
+2. **`const Location& other` parameter**: Passes `dropoff` by read-only reference—zero copy and guaranteed not to modify `dropoff`.
+3. **Right `const` on `distanceTo(...) const`**: Promises that calling `pickup.distanceTo(dropoff)` will not modify `pickup` either.
+4. **Domain math lives in `Location`, not `main()`**: `main()` simply asks `pickup.distanceTo(dropoff)` instead of repeating `sqrt((x2-x1)^2 + (y2-y1)^2)` everywhere.
+
+---
+
+## Step 3: Modular File Structure (`.hpp` Interface vs. `.cpp` Implementation)
+
+### What problem did we solve?
+`main.cpp` was already nearing 100 lines with just two classes. Before adding `Driver`, `Vehicle`, `PricingStrategy`, `Trip`, and `DispatchService`, keeping everything in one file becomes unreadable and forces full recompilation on every small change.
+
+### Core Concepts
+- **Header file (`.hpp`) — The Menu / Contract**: Declares *what* a class has and *what* it can do (method signatures), hiding *how* it works.
+- **Source file (`.cpp`) — The Kitchen / Implementation**: Defines the actual method bodies using the scope resolution operator (`ClassName::methodName`).
+- **`#pragma once` (Header Guard)**: Prevents the compiler from pasting the same `.hpp` file twice if multiple files `#include` it.
+
+### Why We Wrote It This Way
+1. **Include own header first (`#include "Location.hpp"` at line 1 of `Location.cpp`)**: Industry check guaranteeing the header compiles cleanly on its own without hidden dependencies.
+2. **Minimal includes in headers**: `<cmath>` lives in `Location.cpp`, not `Location.hpp`—other files using `Location` don't pay to parse `<cmath>`.
+3. **Default arguments stay in the `.hpp` only**: `Location(double x = 0.0, double y = 0.0);` is written in `Location.hpp`, and omitted in `Location.cpp` (`Location::Location(double x, double y)`), because C++ forbids repeating default values in both places.
+4. **Multi-file compilation**: Every `.cpp` translation unit is compiled and linked together: `g++ -std=c++17 -Wall -Wextra -Wpedantic main.cpp Location.cpp Rider.cpp -o rideshare.exe`.
+
+#### Deep Dive: How `#pragma once` Works
+
+1. **`#include` is literal copy-paste**:
+   Before compiling, the C++ preprocessor replaces every `#include "File.hpp"` line by literally copy-pasting the entire text of `File.hpp` into that spot.
+
+2. **The double-paste problem without `#pragma once`**:
+   In our Ride-Sharing project:
+   - `Driver.hpp` needs `#include "Location.hpp"` (a driver has a location).
+   - `Trip.hpp` needs `#include "Driver.hpp"` **and** `#include "Location.hpp"` (a trip has a driver + pickup/dropoff locations).
+
+   When `main.cpp` includes `Trip.hpp`, the preprocessor pastes `Location.hpp` twice:
+   ```cpp
+   class Location { ... }; // pasted via Driver.hpp
+   class Location { ... }; // pasted again via Trip.hpp -> ERROR: redefinition of 'class Location'!
+   ```
+
+3. **How `#pragma once` fixes it**:
+   Putting `#pragma once` on line 1 of a `.hpp` file tells the compiler:
+   > *"Remember this header file. If I ask to `#include` it again while compiling the same `.cpp` file, skip it completely."*
+
+   So `Location.hpp` is pasted **only once**, and any duplicate `#include` is ignored safely.
+
+4. **`#pragma once` vs. Classic `#ifndef` Include Guards**:
+   In older or strict cross-compiler C++ codebases, you may see this 3-line classic guard instead:
+   ```cpp
+   #ifndef RIDER_HPP
+   #define RIDER_HPP
+   // ... class Rider ...
+   #endif
+   ```
+   Both solve the same problem. Modern C++ projects usually prefer `#pragma once` because it is shorter, avoids macro-naming typos, and is supported by GCC, Clang, and MSVC.
+
+
+
+
