@@ -152,6 +152,20 @@ Drivers operate different vehicle categories (`Bike`, `Sedan`, `SUV`). All three
 
 > **Full Step-by-Step Examples:** See [VIRTUAL_AND_POINTERS_NOTES.md](./VIRTUAL_AND_POINTERS_NOTES.md) for the plain-English walkthrough of **Pointers (`*`, `&`, `->`)**, **`virtual`**, **`override`**, and **`virtual ~Vehicle() = default;`**.
 
+---
+
+## Automated Unit Tests (`tests.cpp`)
+
+### Why we added tests
+Instead of manually typing menu options after every edit, `tests.cpp` automatically verifies every class invariant (`Rider`, `Location`, `Driver`, `Bike`/`Sedan`/`SUV`) in under a second.
+
+### Industry Best Practices Used
+1. **Separate `int main()` in `tests.cpp`**: Compile tests with all class `.cpp` files (excluding `main.cpp`) so application I/O and unit tests stay decoupled.
+2. **Tolerance checks (`approxEqual` with `1e-9`)**: Never compare floating-point `double` results with exact `==` due to binary rounding.
+3. **Anonymous `namespace { ... }`**: Keeps test helper functions internal to `tests.cpp`.
+4. **Verify `virtual` dispatch via `const Vehicle*`**: Asserts `vehicles[0]->getType() == "Bike"` through a base pointer.
+
+
 
 
 
