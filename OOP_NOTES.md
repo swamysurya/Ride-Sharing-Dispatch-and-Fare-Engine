@@ -132,6 +132,25 @@ double km = driverLoc.distanceTo(pickup);         // Step 2
 ```
 > **Why `const` matters here:** Step 1 returns a **read-only** `const Location&`, so Step 2 only compiles because `distanceTo(...) const` has **right `const`** (promising not to modify `driverLoc`).
 
+---
+
+## Step 5: Inheritance — "Is-a" Relationship (`Vehicle` -> `Bike`, `Sedan`, `SUV`)
+
+### What problem did we solve?
+Drivers operate different vehicle categories (`Bike`, `Sedan`, `SUV`). All three share a `licensePlate_`, `baseFare_`, `perKmRate_`, and `calculateFare(distanceKm)` logic. Copy-pasting those fields and methods into three separate classes creates maintenance bugs.
+
+### Core Concepts
+- **Inheritance (`class Bike : public Vehicle`)**: Creates an **"is-a"** relationship—a `Bike` *is a* `Vehicle`, a `Sedan` *is a* `Vehicle`, and an `SUV` *is a* `Vehicle`.
+- **Base Class (`Vehicle`) & Derived Classes (`Bike`, `Sedan`, `SUV`)**: Common data and `calculateFare()` live once in `Vehicle`; specialized behavior (`getType()`) lives in each derived class.
+- **Constructor Chaining (`: Vehicle(licensePlate, 20.0, 8.0)`)**: The derived class passes vehicle-specific rates up to the base class constructor.
+
+### Why We Wrote It This Way
+1. **Keep base data `private:` (not `protected:`)**: Even subclasses shouldn't mutate `baseFare_` or `perKmRate_` arbitrarily; they pass validated values through `Vehicle`'s constructor.
+2. **`explicit` single-argument constructors (`explicit Bike(...)`)**: Industry C++ habit preventing accidental silent conversions from `"KA-01"` into a `Bike` object where a `Bike` wasn't asked for.
+3. **`virtual ~Vehicle() = default;`**: Prepares `Vehicle` as a safe base class so deleting a `Bike`/`Sedan` through a `Vehicle*` (or `std::unique_ptr<Vehicle>` in Step 6) cleans up properly without memory leaks.
+4. **`virtual` + `override` on `getType()`**: Marks `getType()` as customizable per subclass; `override` asks the compiler to verify we actually matched the base signature.
+
+
 
 
 
