@@ -3,10 +3,14 @@
 #include "Driver.hpp"
 #include "Location.hpp"
 #include "Rider.hpp"
+#include "VehicleTypes.hpp"
 
 int main() {
     Rider rider("Aarav", 500.0);
     Driver driver("Vikram", Location(2.0, 3.0));
+    Bike bike("KA-01-B-101");
+    Sedan sedan("KA-01-S-202");
+    SUV suv("KA-01-X-303");
     int choice = 0;
 
     while (true) {
@@ -15,10 +19,11 @@ int main() {
                   << "2. Add Funds\n"
                   << "3. Estimate Trip Distance\n"
                   << "4. Check Driver Distance\n"
-                  << "5. Exit\n"
+                  << "5. Estimate Fare by Vehicle\n"
+                  << "6. Exit\n"
                   << "Choose: ";
 
-        if (!(std::cin >> choice) || choice == 5) {
+        if (!(std::cin >> choice) || choice == 6) {
             break;
         }
 
@@ -52,6 +57,14 @@ int main() {
                           << driver.getLocation().distanceTo(pickup)
                           << " km away (" << (driver.isAvailable() ? "Available" : "Busy") << ")\n";
             }
+        } else if (choice == 5) {
+            double km = 0.0;
+            std::cout << "Distance (km): ";
+            if (std::cin >> km) {
+                std::cout << bike.getType() << " (" << bike.getLicensePlate() << "): " << bike.calculateFare(km) << '\n';
+                std::cout << sedan.getType() << " (" << sedan.getLicensePlate() << "): " << sedan.calculateFare(km) << '\n';
+                std::cout << suv.getType() << " (" << suv.getLicensePlate() << "): " << suv.calculateFare(km) << '\n';
+            }
         } else {
             std::cout << "Invalid option.\n";
         }
@@ -60,3 +73,4 @@ int main() {
     std::cout << "Goodbye!\n";
     return 0;
 }
+
