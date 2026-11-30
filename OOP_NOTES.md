@@ -150,6 +150,23 @@ Drivers operate different vehicle categories (`Bike`, `Sedan`, `SUV`). All three
 3. **`virtual ~Vehicle() = default;`**: Prepares `Vehicle` as a safe base class so deleting a `Bike`/`Sedan` through a `Vehicle*` (or `std::unique_ptr<Vehicle>` in Step 6) cleans up properly without memory leaks.
 4. **`virtual` + `override` on `getType()`**: Marks `getType()` as customizable per subclass; `override` asks the compiler to verify we actually matched the base signature.
 
+#### Deep Dive: Step 5 C++ Keywords Explained
+
+1. **`explicit` (on 1-argument constructors like `explicit Bike(const std::string&)`):**
+   - Without `explicit`, C++ lets a single-argument constructor silently convert a `std::string` into a `Bike` wherever a `Bike` is expected (e.g., `park(std::string("KA-01"))`).
+   - `explicit` forbids silent conversions—callers must write `Bike("KA-01")` intentionally.
+
+2. **`virtual ~Vehicle() = default;` (Virtual Destructor):**
+   - `~Vehicle()` is the destructor (runs when an object is destroyed); `= default;` tells the compiler to generate the standard destructor automatically.
+   - Making it `virtual` ensures that deleting a `Bike` or `SUV` through a `Vehicle*` / `std::unique_ptr<Vehicle>` runs the **derived destructor first**, then `~Vehicle()`, preventing memory leaks (Undefined Behavior without it).
+
+3. **`virtual` vs. `override` (`getType() const override`):**
+   - `virtual` in `Vehicle` tells C++: *"If someone calls `getType()` via a `Vehicle*` pointing to a `Bike`, run `Bike::getType()` instead of `Vehicle::getType()`."*
+   - `override` in `Bike` is a compile-time safety check: if you accidentally mistype the signature (like forgetting `const`), the compiler throws an error instead of silently creating an unrelated function.
+
+4. **`private:` + Constructor Chaining (`: Vehicle(plate, 20.0, 8.0)`) vs. `protected:`:**
+   - Making `baseFare_` `protected` would let subclasses bypass `Vehicle`'s validation (`>= 0.0`). Keeping it `private` and passing values up via `: Vehicle(...)` protects `Vehicle`'s invariants forever.
+
 
 
 
