@@ -103,6 +103,24 @@ To match a rider with the nearest driver and calculate trip fares, our app needs
    ```
    Both solve the same problem. Modern C++ projects usually prefer `#pragma once` because it is shorter, avoids macro-naming typos, and is supported by GCC, Clang, and MSVC.
 
+---
+
+## Step 4: Composition — "Has-a" Relationship (`Driver`)
+
+### What problem did we solve?
+A driver needs a map position and availability status. Instead of copying `double x_; double y_;` and distance math inside `Driver`, we embed a `Location` object directly inside `Driver`.
+
+### Core Concepts
+- **Composition ("Has-a")**: Building a complex class by storing objects of simpler classes as member variables (`Driver` **has a** `Location`).
+- **Code Reuse without Duplication**: `Driver` gets all of `Location`'s coordinate safety and `distanceTo()` math automatically.
+
+### Why We Wrote It This Way
+1. **`#include "Location.hpp"` inside `Driver.hpp`**: `Driver` holds a `Location location_;` member directly by value, so the compiler must know `Location`'s exact size from `Location.hpp`.
+2. **Default `isAvailable_(true)` in initializer list**: Every newly registered driver starts ready for dispatch without needing a redundant parameter.
+3. **`const Location& getLocation() const`**: Returns a read-only reference to the driver's internal `Location`, so callers can call `driver.getLocation().distanceTo(pickup)` without copying `Location` or modifying the driver's position directly.
+4. **Controlled state updates (`updateLocation`, `setAvailable`)**: Driver location and availability only change through explicit methods.
+
+
 
 
 

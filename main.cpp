@@ -1,10 +1,12 @@
 #include <iostream>
 
+#include "Driver.hpp"
 #include "Location.hpp"
 #include "Rider.hpp"
 
 int main() {
     Rider rider("Aarav", 500.0);
+    Driver driver("Vikram", Location(2.0, 3.0));
     int choice = 0;
 
     while (true) {
@@ -12,10 +14,11 @@ int main() {
                   << "1. Check Wallet\n"
                   << "2. Add Funds\n"
                   << "3. Estimate Trip Distance\n"
-                  << "4. Exit\n"
+                  << "4. Check Driver Distance\n"
+                  << "5. Exit\n"
                   << "Choose: ";
 
-        if (!(std::cin >> choice) || choice == 4) {
+        if (!(std::cin >> choice) || choice == 5) {
             break;
         }
 
@@ -39,6 +42,15 @@ int main() {
                 Location pickup(x1, y1);
                 Location dropoff(x2, y2);
                 std::cout << "Distance: " << pickup.distanceTo(dropoff) << " km\n";
+            }
+        } else if (choice == 4) {
+            double x = 0.0, y = 0.0;
+            std::cout << "Your pickup (x y): ";
+            if (std::cin >> x >> y) {
+                Location pickup(x, y);
+                std::cout << driver.getName() << " is "
+                          << driver.getLocation().distanceTo(pickup)
+                          << " km away (" << (driver.isAvailable() ? "Available" : "Busy") << ")\n";
             }
         } else {
             std::cout << "Invalid option.\n";
