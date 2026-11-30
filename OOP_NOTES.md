@@ -120,6 +120,18 @@ A driver needs a map position and availability status. Instead of copying `doubl
 3. **`const Location& getLocation() const`**: Returns a read-only reference to the driver's internal `Location`, so callers can call `driver.getLocation().distanceTo(pickup)` without copying `Location` or modifying the driver's position directly.
 4. **Controlled state updates (`updateLocation`, `setAvailable`)**: Driver location and availability only change through explicit methods.
 
+#### Deep Dive: Method Chaining (`driver.getLocation().distanceTo(pickup)`)
+This expression evaluates **left to right** in two steps:
+1. `driver.getLocation()` runs on `Driver` and returns a **`const Location&`** (Vikram's location).
+2. `.distanceTo(pickup)` immediately runs on that returned `Location` object.
+
+It is simply a shorter way of writing:
+```cpp
+const Location& driverLoc = driver.getLocation(); // Step 1
+double km = driverLoc.distanceTo(pickup);         // Step 2
+```
+> **Why `const` matters here:** Step 1 returns a **read-only** `const Location&`, so Step 2 only compiles because `distanceTo(...) const` has **right `const`** (promising not to modify `driverLoc`).
+
 
 
 
